@@ -299,6 +299,31 @@ A few EV_MSC codes have special meaning:
     unknown.  If the device does not provide this information, the driver must
     not provide it to user space.
 
+* MSC_UNICODE:
+
+  - Reports a Unicode key press or release. The event value is encoded
+    as ``(codepoint << 1) | pressed``, where pressed is 1 for a press and 0
+    for a release. The codepoint is a Unicode scalar value in the range
+    U+0000 to U+10FFFF excluding U+D800 to U+DFFF (surrogate code points).
+    Negative event values and values encoding invalid scalars are
+    discarded by the input core. NUL, control characters, unassigned
+    code points and noncharacters are not reserved by this interface.
+  - Devices providing resolved text without key state can report each
+    character as a press followed by a release. The codepoint does not
+    require mapping through a keyboard layout. Consumers can handle
+    held Unicode keys, autorepeat and other keys or modifiers as
+    appropriate.
+  - The input core does not track Unicode key state, suppress duplicate
+    events or generate autorepeat. Unicode key state cannot be queried
+    with EVIOCGKEY. Consumers should start with no held Unicode keys,
+    discard their held Unicode state on SYN_DROPPED or other known
+    loss of the event stream, and tolerate releases without a preceding
+    press. Events are delivered only to input handlers, not to the
+    device's event callback.
+  - A device advertises this capability using the MSC_UNICODE bit in
+    its EV_MSC capabilities. SYN_REPORT delimits input event packets as
+    usual; it does not provide atomic submission of a string.
+
 EV_LED
 ------
 

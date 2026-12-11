@@ -271,8 +271,18 @@ static int input_get_disposition(struct input_dev *dev,
 		break;
 
 	case EV_MSC:
-		if (is_event_supported(code, dev->mscbit, MSC_MAX))
+		if (!is_event_supported(code, dev->mscbit, MSC_MAX))
+			break;
+
+		if (code == MSC_UNICODE) {
+			unsigned int codepoint = (unsigned int)value >> 1;
+
+			if (codepoint <= 0x10ffff &&
+			    (codepoint < 0xd800 || codepoint > 0xdfff))
+				disposition = INPUT_PASS_TO_HANDLERS;
+		} else {
 			disposition = INPUT_PASS_TO_ALL;
+		}
 
 		break;
 
