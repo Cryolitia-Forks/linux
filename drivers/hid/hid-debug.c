@@ -3542,6 +3542,7 @@ static const char *misc[MSC_MAX + 1] = {
 	[MSC_SERIAL] = "Serial",	[MSC_PULSELED] = "Pulseled",
 	[MSC_GESTURE] = "Gesture",	[MSC_RAW] = "RawData",
 	[MSC_SCAN] = "Scan",		[MSC_TIMESTAMP] = "TimeStamp",
+	[MSC_UNICODE] = "Unicode",
 };
 
 static const char *leds[LED_MAX + 1] = {

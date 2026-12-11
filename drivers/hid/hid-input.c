@@ -781,6 +781,45 @@ static void hidinput_configure_usage(struct hid_input *hidinput, struct hid_fiel
 	case HID_UP_UNDEFINED:
 		goto ignore;
 
+	case HID_UP_UNICODE:
+		if (field->application != HID_GD_KEYBOARD &&
+		    field->application != HID_GD_KEYPAD)
+			goto ignore;
+
+		/* Only single-selector absolute input arrays for now. */
+		if (field->report_type != HID_INPUT_REPORT ||
+		    field->report_count != 1 ||
+		    field->flags & (HID_MAIN_ITEM_VARIABLE |
+				    HID_MAIN_ITEM_RELATIVE |
+				    HID_MAIN_ITEM_BUFFERED_BYTE))
+			goto ignore;
+
+		/*
+		 * The logical range must fit the parsed usage table. In
+		 * particular, do not map a range truncated by the parser.
+		 */
+		if (field->logical_minimum < 0 ||
+		    field->logical_maximum < field->logical_minimum ||
+		    field->logical_maximum - field->logical_minimum >=
+		    field->maxusage ||
+		    usage_index > field->logical_maximum - field->logical_minimum)
+			goto ignore;
+
+		/* Usage zero is reserved; surrogates are not scalar values. */
+		code = usage->hid & HID_USAGE;
+		if (!code || (code >= 0xd800 && code <= 0xdfff))
+			goto ignore;
+
+		/*
+		 * Selector zero may select a nonzero usage. Start with an
+		 * invalid selector in this case so the first report is seen.
+		 */
+		if (!usage_index && !field->logical_minimum)
+			field->value[0] = -1;
+
+		map_msc(MSC_UNICODE);
+		break;
+
 	case HID_UP_KEYBOARD:
 		set_bit(EV_REP, input->evbit);
 
@@ -1438,6 +1477,12 @@ mapped:
 
 	set_bit(usage->type, input->evbit);
 
+	/* Unicode usages intentionally share one input event code. */
+	if (usage->type == EV_MSC && usage->code == MSC_UNICODE) {
+		set_bit(usage->code, bit);
+		return;
+	}
+
 	/*
 	 * This part is *really* controversial:
 	 * - HID aims at being generic so we should do our best to export
@@ -1600,6 +1645,14 @@ void hidinput_hid_event(struct hid_device *hid, struct hid_field *field, struct 
 		return;
 
 	input = field->hidinput->input;
+
+	if (usage->type == EV_MSC && usage->code == MSC_UNICODE) {
+		/* hid-core reports array selection changes as key events. */
+		if (value == 0 || value == 1)
+			input_event(input, EV_MSC, MSC_UNICODE,
+				    ((usage->hid & HID_USAGE) << 1) | value);
+		return;
+	}
 
 	if (usage->hat_min < usage->hat_max || usage->hat_dir) {
 		int hat_dir = usage->hat_dir;

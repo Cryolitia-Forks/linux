@@ -158,6 +158,7 @@ struct hid_item {
 #define HID_UP_DIGITIZER	0x000d0000
 #define HID_UP_HAPTIC		0x000e0000
 #define HID_UP_PID		0x000f0000
+#define HID_UP_UNICODE		0x00100000
 #define HID_UP_BATTERY		0x00850000
 #define HID_UP_CAMERA		0x00900000
 #define HID_UP_HPVENDOR         0xff7f0000
